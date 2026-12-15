@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Area Builders: The Park Mystery</title>
+<style>
+:root{--ink:#161616;--grey:#6b6b6b;--line:#cfcfcf;--paper:#f4f3f0;--card:#fff;--orange:#f28c28;--red:#d00000}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Trebuchet MS","Segoe UI",Verdana,sans-serif;background:var(--paper);color:var(--ink);min-height:100vh}
+header{background:var(--orange);padding:10px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:28px}
+button{font:inherit;cursor:pointer;border:3px solid var(--ink);background:var(--card);color:var(--ink);border-radius:6px;padding:10px 18px;font-size:22px;font-weight:bold}
+button:hover:not(:disabled){background:#fde8d2}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:4px solid #1f6feb;outline-offset:2px}
+button.on,button.on:hover{background:var(--ink)!important;color:#fff}
+main{max-width:1200px;margin:0 auto;padding:18px}
+h2{font-size:30px;margin:18px 0 10px}
+.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.levels button{text-align:left;font-size:26px;padding:18px;min-height:130px}
+.levels small{display:block;font-size:18px;font-weight:normal;color:var(--grey);margin-top:6px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.play{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px}
+@media(max-width:860px){.play{grid-template-columns:1fr}}
+.card{background:var(--card);border:2px solid var(--line);border-radius:6px;padding:16px}
+.story{font-size:28px;line-height:1.3}
+svg{width:100%;height:auto;display:block;max-height:62vh}
+.step{font-size:24px;font-weight:bold;margin-bottom:10px}
+.choices{display:grid;gap:10px}
+.choices button{font-size:28px;text-align:left}
+.ans{font-size:46px;font-weight:bold;border:3px solid var(--ink);border-radius:6px;padding:4px 14px;min-height:72px;display:flex;justify-content:space-between;align-items:center}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.pad button{font-size:30px;padding:8px}
+.msg{font-size:24px;margin-top:12px;line-height:1.4}
+.red{color:var(--red);font-weight:bold}
+.work{color:var(--red);font-weight:bold;font-size:32px;line-height:1.5}
+.dots{display:flex;gap:6px}
+.dot{width:22px;height:22px;border:3px solid var(--ink);border-radius:50%;background:#fff}
+.dot.y{background:var(--ink)}.dot.n{background:var(--red)}.dot.now{outline:3px solid #fff}
+.teams{display:flex;gap:12px;margin-bottom:12px}
+.team{flex:1;border:3px solid var(--line);border-radius:6px;padding:8px 14px;font-size:26px;font-weight:bold;background:#fff;display:flex;justify-content:space-between}
+.team.turn{border-color:var(--ink);background:#fde8d2}
+.faces button{font-size:44px}
+.heroes{display:flex;gap:12px;flex-wrap:wrap}
+.heroes button{width:170px;font-size:22px;padding:8px}
+.heroes svg,.buddy svg,.reward svg{max-height:none}
+.heroes small{display:block;font-weight:normal;font-size:15px}
+.heroes button.on small{color:#fff}
+.buddy{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+.buddy svg{width:120px;flex:none}
+.clue{border:3px dashed var(--ink);background:#fffbe6;border-radius:6px;padding:12px 16px;font-size:22px;line-height:1.4;margin-top:10px;text-align:left}
+.bubble{border:3px solid var(--ink);border-radius:14px;padding:10px 14px;font-size:22px;background:#fff}
+.who{display:flex;gap:16px;flex-wrap:wrap}
+.who .card{flex:1;min-width:300px}
+.who input{font:inherit;font-size:22px;padding:8px;border:3px solid var(--ink);border-radius:6px;width:100%;margin-bottom:8px}
+.who .row{gap:6px}
+.who button{width:76px;font-size:15px;padding:4px}
+.turnbar{font-size:30px;font-weight:bold;background:var(--ink);color:#fff;border-radius:6px;padding:8px 16px;margin-bottom:10px}
+.brand{display:flex;align-items:center;gap:14px}
+#crest{height:64px;border-radius:4px}
+.hello{display:flex;gap:18px;align-items:center}
+.hello img,.reward img{height:120px;border-radius:6px;flex:none}
+.stars{font-size:28px;color:var(--orange);display:block}
+.levels button.lock{background:#e6e6e6}
+.park{font-size:44px;letter-spacing:8px;min-height:60px}
+.reward{border:6px solid var(--orange);border-radius:10px;background:#fff;padding:20px;text-align:center;max-width:460px;margin-top:14px}
+.reward .big{font-size:96px}
+.small{font-size:16px;padding:6px 10px;border-width:2px}
+@media(min-width:1600px){main{zoom:1.35}}
+</style>
+</head>
+<body>
+<header>
+  <!-- Put your school crest in the same folder and name it crest.png. If the file is missing the crest is simply hidden. -->
+  <div class="brand"><img id="crest" src="crest.png" alt="Duke's Secondary School crest"><h1>Area Builders: The Park Mystery</h1></div>
+  <div class="row" id="top"></div>
+</header>
+<main id="app"></main>
+<script>
+"use strict";
+/* hide any picture that fails to load (for example if crest.png has not been added) */
+document.addEventListener("error",e=>{if(e.target&&e.target.tagName==="IMG")e.target.style.display="none"},true);
+const $=s=>document.querySelector(s);
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[rnd(0,a.length-1)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const TRIPLES=[[3,4,5],[4,3,5],[6,8,10],[8,6,10]];
+const TOTAL=8;
+
+const SHAPES={
+ rect:{name:"Rectangles",formula:"length × width",wrong:["2 × (length + width)","½ × length × width"],
+   stories:[["a school garden","m"],["a new playground","m"],["a bedroom rug","m"],["a birthday card","cm"],["a chocolate bar box lid","cm"]],
+   hint:"Count the rows of squares: multiply the length by the width."},
+ tri:{name:"Triangles",formula:"½ × base × height",wrong:["base × height","base + height"],
+   stories:[["a boat sail","m"],["a party flag","cm"],["a slice of cake topping","cm"],["a tent door","m"],["a kite panel","cm"]],
+   hint:"A triangle is HALF of a rectangle. Multiply base by height, then halve it."},
+ para:{name:"Parallelograms",formula:"base × height",wrong:["base × slanted side","½ × base × height"],
+   stories:[["a flower bed","m"],["a sticker","cm"],["a parking space","m"],["a sweet wrapper","cm"],["a skate park floor","m"]],
+   hint:"Use the dashed height (it makes a right angle), NOT the slanted side."},
+ trap:{name:"Trapeziums",formula:"½ × (a + b) × height",wrong:["(a + b) × height","a × b × height"],
+   stories:[["a skate ramp side","m"],["a lampshade panel","cm"],["a stage floor","m"],["a popcorn box side","cm"],["a rabbit run","m"]],
+   hint:"Add the two parallel sides, multiply by the height, then halve it."}
+};
+
+/* index 0-2 are clean diagrams; from the 4th question a slanted side appears as a trap */
+function make(type,i){
+  const tricky=i>=3, S=SHAPES[type], st=pick(S.stories);
+  const q={type,story:st[0],u:st[1],tricky:false};
+  if(type==="rect"){
+    const l=rnd(4,12), w=rnd(2,Math.min(9,l-1));
+    Object.assign(q,{l,w,area:l*w,work:[`Area = ${l} × ${w}`,`= ${l*w}`],
+      pts:[[0,0],[l,0],[l,w],[0,w]]});
+  }else if(type==="tri"){
+    let b,h,x,s=null;
+    do{
+      if(tricky){const t=pick(TRIPLES);x=t[0];h=t[1];s=t[2];b=x+rnd(2,8)}
+      else{b=rnd(4,12);h=rnd(3,8);x=i===0?0:Math.round(b*pick([.35,.5,.65]))}
+    }while((b*h)%2||b>14);
+    Object.assign(q,{b,h,x,s,tricky:!!s,area:b*h/2,work:[`Area = ½ × ${b} × ${h}`,`= ½ × ${b*h}`,`= ${b*h/2}`],
+      pts:[[0,0],[b,0],[x,h]]});
+  }else if(type==="para"){
+    let o,h,s,b;
+    if(tricky){[o,h,s]=pick(TRIPLES);b=rnd(Math.max(5,o+1),12)}
+    else{o=rnd(2,3);h=rnd(3,8);b=rnd(5,11);s=null}
+    Object.assign(q,{o,h,s,b,tricky:!!s,area:b*h,work:[`Area = ${b} × ${h}`,`= ${b*h}`],
+      pts:[[0,0],[b,0],[b+o,h],[o,h]]});
+  }else{
+    let o,h,s,a,b;
+    do{
+      if(tricky){[o,h,s]=pick(TRIPLES.filter(t=>t[1]>=4))}else{o=rnd(2,3);h=rnd(5,8);s=null}
+      a=rnd(5,8); b=o+a+rnd(2,4);
+    }while(((a+b)*h)%2);
+    Object.assign(q,{o,h,s,a,b,tricky:!!s,area:(a+b)*h/2,
+      work:[`Area = ½ × (${a} + ${b}) × ${h}`,`= ½ × ${a+b} × ${h}`,`= ${(a+b)*h/2}`],
+      pts:[[0,0],[b,0],[o+a,h],[o,h]]});
+  }
+  q.work[q.work.length-1]+=` ${q.u}²`;
+  q.ans=q.area;
+  return q;
+}
+
+function makeBoss(type,i){
+  const q=make(type,i), key=type==="rect"?"w":"h", val=q[key], u=q.u;
+  const A=q.area, x=`${A}`;
+  let work;
+  if(type==="rect")work=[`${x} = ${q.l} × ?`,`? = ${x} ÷ ${q.l}`];
+  else if(type==="para")work=[`${x} = ${q.b} × ?`,`? = ${x} ÷ ${q.b}`];
+  else{const base=type==="tri"?q.b:q.a+q.b, side=type==="tri"?`${q.b}`:`(${q.a} + ${q.b})`;
+    work=[`${x} = ½ × ${side} × ?`,`${2*A} = ${base} × ?`,`? = ${2*A} ÷ ${base}`]}
+  work.push(`? = ${val} ${u}`);
+  return Object.assign(q,{rev:key,ans:val,work});
+}
+
+/* ---------- drawing ---------- */
+const rot=(p,c,ang)=>{const k=Math.cos(ang),n=Math.sin(ang),x=p[0]-c[0],y=p[1]-c[1];return[c[0]+x*k-y*n,c[1]+x*n+y*k]};
+function pieces(q,t){ /* moving pieces for "Show me why", t from 0 to 1 */
+  if(q.type==="tri"){
+    const out=[];
+    if(q.x>0)out.push([[0,0],[0,q.h],[q.x,q.h]].map(p=>rot(p,[q.x/2,q.h/2],-Math.PI*t)));
+    if(q.x<q.b)out.push([[q.b,0],[q.b,q.h],[q.x,q.h]].map(p=>rot(p,[(q.x+q.b)/2,q.h/2],Math.PI*t)));
+    return out;
+  }
+  if(q.type==="para")return[[[0,0],[q.o,0],[q.o,q.h]].map(p=>[p[0]+q.b*t,p[1]])];
+  if(q.type==="trap")return[q.pts.map(p=>rot(p,[(q.b+q.o+q.a)/2,q.h/2],Math.PI*t))];
+  return[];
+}
+const WHY={
+ rect:q=>`${q.w} rows of ${q.l} squares = <span class="red">${q.l} × ${q.w}</span> squares.`,
+ tri:()=>`The spare corners fold exactly onto the triangle. So the triangle is <span class="red">half</span> the rectangle.`,
+ para:()=>`Cut off the end triangle and slide it across. It makes a <span class="red">rectangle</span>: base × height.`,
+ trap:()=>`A turned copy makes a parallelogram with base <span class="red">a + b</span>. One trapezium is <span class="red">half</span> of it.`
+};
+function draw(q,why,t){
+  const W=640,H=420;
+  let all=q.pts.slice();
+  if(why){ if(q.type==="trap")all=all.concat(pieces(q,1)[0],pieces(q,.5)[0]);
+           if(q.type==="tri")all.push([0,q.h],[q.b,q.h]);
+           if(q.type==="para")all.push([q.b+q.o,0]); }
+  const xs=all.map(p=>p[0]),ys=all.map(p=>p[1]);
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const k=Math.min(430/(x1-x0),290/(y1-y0));
+  const ox=(W-(x1-x0)*k)/2-x0*k, oy=(H+(y1-y0)*k)/2+y0*k;
+  const P=p=>[ox+p[0]*k,oy-p[1]*k];
+  const poly=(pts,a)=>`<polygon points="${pts.map(p=>P(p).join(",")).join(" ")}" ${a}/>`;
+  const line=(p,r,a)=>{const A=P(p),B=P(r);return`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" ${a}/>`};
+  const text=(p,dx,dy,s,anchor="middle")=>{const A=P(p);return`<text x="${A[0]+dx}" y="${A[1]+dy}" text-anchor="${anchor}" font-size="36" font-weight="bold" fill="#161616" stroke="#fff" stroke-width="7" paint-order="stroke">${s}</text>`};
+  const u=q.u, L=(k,v)=>q.rev===k?"?":`${v} ${u}`;
+  let g=poly(q.pts,'fill="#e6e6e6" stroke="#161616" stroke-width="4" stroke-linejoin="round"');
+  if(why){
+    if(q.type==="rect"){
+      const n=Math.round(t*q.l*q.w);
+      for(let j=0;j<n;j++){const c=j%q.l,r=Math.floor(j/q.l);g+=poly([[c,r],[c+1,r],[c+1,r+1],[c,r+1]],'fill="#bdbdbd" stroke="#161616" stroke-width="1.5"')}
+    }
+    if(q.type==="tri")g+=poly([[0,0],[q.b,0],[q.b,q.h],[0,q.h]],'fill="none" stroke="#6b6b6b" stroke-width="3" stroke-dasharray="4 7"');
+    if(q.type==="para")g+=poly([[0,0],[q.o,0],[q.o,q.h]],'fill="#fff" stroke="#6b6b6b" stroke-width="3" stroke-dasharray="4 7"');
+    pieces(q,t).forEach(p=>g+=poly(p,'fill="#f28c28" fill-opacity=".6" stroke="#161616" stroke-width="3"'));
+  }
+  const dash='stroke="#161616" stroke-width="3.5" stroke-dasharray="11 8"';
+  const corner=(x,dir)=>{const A=P([x,0]),s=18;return`<path d="M${A[0]+s*dir} ${A[1]} v${-s} h${-s*dir}" fill="none" stroke="#161616" stroke-width="3"/>`};
+  if(q.type==="rect"){
+    g+=corner(0,1)+text([q.l/2,0],0,46,`${q.l} ${u}`)+text([q.l,q.w/2],14,12,L("w",q.w),"start");
+  }else{
+    const hx=q.type==="tri"?q.x:q.o;
+    const rightTri=q.type==="tri"&&q.x===0;
+    if(!rightTri)g+=line([hx,0],[hx,q.h],dash);
+    g+=corner(hx,1);
+    g+=rightTri?text([0,q.h/2],-14,12,L("h",q.h),"end"):text([hx,q.h*.4],12,12,L("h",q.h),"start");
+    g+=text([q.b/2,0],0,46,`${q.b} ${u}`);
+    if(q.type==="trap")g+=text([q.o+q.a/2,q.h],0,-16,`${q.a} ${u}`);
+    if(q.s)g+=text([hx/2,q.h/2],-14,4,`${q.s} ${u}`,"end");
+  }
+  return`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${SHAPES[q.type].name} diagram">${g}</svg>`;
+}
+
+/* ---------- characters, levels, progress ---------- */
+const HEROES=[
+ {name:"Jaz",tag:"skater",skin:"#c68642",hair:"#2b1b12",top:"#2a9d8f"},
+ {name:"Amara",tag:"striker",skin:"#8d5524",hair:"#1b1210",top:"#d1495b"},
+ {name:"Kai",tag:"gamer",skin:"#f1c27d",hair:"#3a2a1a",top:"#4361ee"},
+ {name:"Mo",tag:"DJ",skin:"#e0ac69",hair:"#111111",top:"#7b4fa3"},
+ {name:"Priya",tag:"artist",skin:"#b97a4a",hair:"#17100d",top:"#e76f9b"},
+ {name:"Ellie",tag:"climber",skin:"#f6d0b1",hair:"#b5491d",top:"#3d8b40"}
+];
+const LOOKS=[
+ {legs:"#6b705c",shoe:"#f4f4f4",trim:"#f28c28"},
+ {legs:"#22223b",shoe:"#ffd166",trim:"#ffffff"},
+ {legs:"#3a506b",shoe:"#d62828",trim:"#cfd8ff"},
+ {legs:"#2b2b2b",shoe:"#ffffff",trim:"#f28c28"},
+ {legs:"#4a5d8f",shoe:"#ffffff",trim:"#ffd166"},
+ {legs:"#3b3b3b",shoe:"#f28c28",trim:"#f4f4f4"}
+];
+function avatar(i,mood,full){
+  const h=HEROES[i], k=LOOKS[i], ink="#1d1d1d";
+  const limb=(d,c,w)=>`<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const arm=(d,x,y)=>limb(d,h.top,15)+`<circle cx="${x}" cy="${y}" r="7.5" fill="${h.skin}"/>`;
+  const down=[arm("M37 91Q26 112 25 138",25,145),arm("M83 91Q94 112 95 138",95,145)];
+  const arms=mood==="yay"?[arm("M37 91Q14 82 15 50",15,43),arm("M83 91Q106 82 105 50",105,43)]
+    :mood==="hmm"?[down[0],arm("M83 91Q108 126 78 90",71,77)]:down;
+  const legs=`<path d="M39 140H81L84 214H66L60 164L54 214H36Z" fill="${k.legs}"/>`
+    +[[45,0],[75,1]].map(([x])=>`<path d="M${x-12} 222Q${x-12} 210 ${x} 210T${x+12} 222Z" fill="${k.shoe}" stroke="${ink}" stroke-width="2"/>`).join("");
+  const torso=`<path d="M34 90Q38 76 60 76T86 90L83 146H37Z" fill="${h.top}"/><path d="M60 76Q82 77 86 90L83 146H60Z" fill="#000" opacity=".13"/>`;
+  const detail=[
+   `<path d="M46 118H74L78 136H42Z" fill="#000" opacity=".18"/>${limb("M53 84V104",k.trim,2.5)}${limb("M67 84V104",k.trim,2.5)}`,
+   `${limb("M60 80V145",k.trim,3)}${limb("M39 96L37 143",k.trim,4)}${limb("M81 96L83 143",k.trim,4)}`,
+   `<path d="M46 118H74L78 136H42Z" fill="#000" opacity=".18"/><rect x="47" y="96" width="26" height="14" rx="4" fill="${k.trim}"/><circle cx="54" cy="103" r="2.5" fill="${ink}"/><circle cx="66" cy="103" r="2.5" fill="${ink}"/>`,
+   `<path d="M50 78L60 146L70 78Z" fill="#eee"/>${limb("M50 78L59 146",k.trim,3)}${limb("M70 78L61 146",k.trim,3)}<rect x="37" y="138" width="46" height="8" fill="${k.trim}"/>`,
+   `<path d="M47 96H73L77 146H43Z" fill="${k.trim}"/>${limb("M49 96L46 80",k.trim,4)}${limb("M71 96L74 80",k.trim,4)}<circle cx="55" cy="116" r="4" fill="#4361ee"/><circle cx="66" cy="126" r="3.5" fill="#d62828"/><circle cx="56" cy="134" r="3" fill="#2a9d8f"/>`,
+   `${limb("M46 80L60 108L74 80",k.trim,3)}<rect x="37" y="128" width="46" height="7" fill="#1d1d1d"/><circle cx="72" cy="139" r="5" fill="none" stroke="#c9c9c9" stroke-width="3"/>`
+  ][i];
+  const backHair=i===1?`<circle cx="60" cy="13" r="13" fill="${h.hair}"/>`
+    :i===4?`<path d="M34 42Q32 12 60 12T86 42L92 108Q76 116 70 96H50Q44 116 28 108Z" fill="${h.hair}"/>`
+    :i===5?`<path d="M72 18Q104 14 100 52Q98 76 106 92Q82 90 82 60Q84 38 70 30Z" fill="${h.hair}"/>`:"";
+  const head=`<rect x="52" y="62" width="16" height="18" rx="5" fill="${h.skin}"/><ellipse cx="39" cy="47" rx="4" ry="6" fill="${h.skin}"/><ellipse cx="81" cy="47" rx="4" ry="6" fill="${h.skin}"/>
+    <path d="M39 40Q39 19 60 19T81 40Q81 60 70 68Q60 75 50 68Q39 60 39 40Z" fill="${h.skin}"/>`;
+  const eye=x=>`<ellipse cx="${x}" cy="45" rx="5" ry="${mood==="yay"?3.2:3.8}" fill="#fff"/><circle cx="${x}" cy="45.3" r="2.6" fill="#2b1a10"/><circle cx="${x+1}" cy="44.2" r=".8" fill="#fff"/>`;
+  const brows=mood==="hmm"?limb("M46 38L56 38",h.hair,2.4)+limb("M64 36L74 33",h.hair,2.4):limb("M46 38Q51 35 56 38",h.hair,2.4)+limb("M64 38Q69 35 74 38",h.hair,2.4);
+  const mouth=mood==="yay"?`<path d="M50 58Q60 73 70 58Z" fill="#5a1a1a"/><path d="M52 59H68L66 62H54Z" fill="#fff"/>`
+    :mood==="hmm"?limb("M54 62Q60 60 66 62","#7a3b30",2.6):limb("M52 60Q60 67 68 60","#7a3b30",2.6);
+  const face=eye(51)+eye(69)+brows+limb("M60 46L57.5 53Q60 55 62.5 53","#00000055",1.6)+mouth;
+  const front=[
+   `<path d="M39 38Q40 46 43 40L41 32Z" fill="${h.hair}"/><path d="M37 32Q36 7 60 7T83 32Z" fill="#f28c28"/><rect x="36" y="24" width="48" height="9" rx="4" fill="#c96a10"/>`,
+   `<path d="M38 46Q34 17 60 17T82 46Q78 30 66 28Q52 36 40 33Z" fill="${h.hair}"/>${limb("M40 31Q60 22 80 31","#fff",4)}`,
+   `<path d="M37 46Q32 12 62 15Q86 18 83 45L76 29L68 36L62 25L50 36L45 31Z" fill="${h.hair}"/><g fill="none" stroke="${ink}" stroke-width="2"><rect x="43" y="39" width="15" height="12" rx="4"/><rect x="62" y="39" width="15" height="12" rx="4"/><path d="M58 44H62"/></g>${limb("M36 48Q33 10 60 10T84 48",ink,4)}<rect x="31" y="42" width="9" height="16" rx="4" fill="#4361ee"/>${limb("M36 56Q39 68 52 66",ink,2.5)}`,
+   `<path d="M39 40Q37 15 60 15T81 40Q74 27 62 28Q46 27 39 40Z" fill="${h.hair}"/>${[46,55,64,73].map((x,j)=>`<circle cx="${x}" cy="${j%3?18:21}" r="7" fill="${h.hair}"/>`).join("")}${limb("M44 78Q60 92 76 78",ink,7)}<rect x="35" y="72" width="13" height="18" rx="6" fill="#f28c28"/><rect x="72" y="72" width="13" height="18" rx="6" fill="#f28c28"/>`,
+   `<path d="M38 48Q34 15 60 15T82 48Q76 30 58 26Q52 36 38 48Z" fill="${h.hair}"/><circle cx="39" cy="55" r="3" fill="#ffd166"/><circle cx="81" cy="55" r="3" fill="#ffd166"/><circle cx="76" cy="28" r="5" fill="#ffd166"/>`,
+   `<path d="M38 44Q34 15 60 15T82 44Q74 27 60 27Q46 30 38 44Z" fill="${h.hair}"/><rect x="72" y="19" width="11" height="9" rx="4" fill="#f4f4f4"/>${[46,50,70,74].map(x=>`<circle cx="${x}" cy="53" r="1.1" fill="#b5651d"/>`).join("")}`
+  ][i];
+  return`<svg viewBox="0 0 120 ${full?226:128}" role="img" aria-label="${h.name}, ${h.tag}">${full?'<ellipse cx="60" cy="222" rx="42" ry="4" fill="#000" opacity=".12"/>'+legs:""}${backHair}${torso}${detail}${head}${face}${front}${arms.join("")}</svg>`;
+}
+const LEVELS=[
+ {id:"rect",name:"Rectangles",sub:"length × width",prize:"🛹",item:"Skate ramp",clue:"Small muddy paw prints lead away from the ramp."},
+ {id:"tri",name:"Triangles",sub:"½ × base × height",prize:"⛵",item:"Boating lake",clue:"The rope holding the boats has been chewed."},
+ {id:"para",name:"Parallelograms",sub:"base × height",prize:"🌻",item:"Flower garden",clue:"Someone has dug holes and left one half-eaten dog treat."},
+ {id:"trap",name:"Trapeziums",sub:"½ × (a + b) × height",prize:"🎤",item:"Music stage",clue:"A squeaky noise is coming from under the stage."},
+ {id:"mix",name:"Mixed challenge",sub:"All four shapes",prize:"⚽",item:"Football pitch",clue:"The missing match ball has tiny tooth marks in it."},
+ {id:"boss",name:"Boss level",sub:"Find the missing length",prize:"🏆",item:"Park champion trophy",clue:"Case solved! Biscuit, the caretaker's puppy, was hiding everything under the stage. The park can open."}
+];
+const PASS=6, KEY="areaMystery";
+const freshDuo=()=>({stars:{},claimed:{},wins:{},names:["",""],heroes:[1,0]});
+let save={stars:{},claimed:{},hero:0,duo:freshDuo()};
+try{Object.assign(save,JSON.parse(sessionStorage.getItem(KEY))||{})}catch(e){}
+const keep=()=>{try{sessionStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+const prog=()=>pair?save.duo:save;
+const unlocked=i=>teams||i===0||prog().stars[LEVELS[i-1].id]>0;
+const esc=t=>t.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pname=i=>esc(save.duo.names[i].trim())||`Player ${i+1}`;
+const side2=i=>teams?["Team A","Team B"][i]:pname(i);
+const medals=i=>Object.values(save.duo.wins).filter(w=>w===i||w===2).length;
+const starText=n=>"★".repeat(n)+"☆".repeat(3-n);
+
+/* ---------- game ---------- */
+let G=null, guided=true, teams=false, pair=false, anim=0;
+
+function home(){
+  G=null;cancelAnimationFrame(anim);
+  $("#top").innerHTML="";
+  const done=prog();
+  const solo=`<h2>Pick your detective</h2>
+   <div class="heroes">${[1,0,4,2,5,3].map(i=>[HEROES[i],i]).map(([h,i])=>`<button data-hero="${i}" class="${save.hero===i?"on":""}">${avatar(i,"",true)}${h.name}<small>${h.tag}</small></button>`).join("")}</div>`;
+  const duo=`<h2>Pick your detectives</h2><div class="who">${[0,1].map(p=>`<div class="card">
+     <input data-name="${p}" maxlength="12" placeholder="Player ${p+1} first name" aria-label="Player ${p+1} name" value="${esc(save.duo.names[p])}">
+     <div class="row">${[1,0,4,2,5,3].map(i=>`<button data-pick="${p}${i}" class="${save.duo.heroes[p]===i?"on":""}">${avatar(i)}${HEROES[i].name}</button>`).join("")}</div></div>`).join("")}</div>
+   <p class="msg">Take turns, 4 jobs each. Get ${PASS} out of ${TOTAL} <b>between you</b> to unlock the next level. Score more points than your partner to win the level medal.</p>`;
+  const prizes=LEVELS.filter(l=>done.claimed[l.id]).map(l=>`<span title="${l.item}">${l.prize}</span>`).join("");
+  $("#app").innerHTML=`
+   <div class="hello"><img src="${$("#crest").src}" alt=""><p class="story">The school park is due to open, but things keep breaking and going missing. Who is behind it? Get ${PASS} out of ${TOTAL} to fix a ride, win a clue and unlock the next level.</p></div>
+   ${pair?duo:solo}
+   <h2>Who is playing?</h2>
+   <div class="row"><button data-mode="solo" class="${teams||pair?"":"on"}">Just me</button><button data-mode="pair" class="${pair?"on":""}">Two players (one Chromebook)</button><button data-mode="teams" class="${teams?"on":""}">Two teams (class board)</button></div>
+   <h2>How much help?</h2>
+   <div class="row"><button data-help="1" class="${guided?"on":""}">Pick the formula first</button><button data-help="0" class="${guided?"":"on"}">Answer only</button></div>
+   <h2>Levels</h2>
+   <div class="levels">${LEVELS.map((l,i)=>unlocked(i)
+     ?`<button data-go="${l.id}">${i+1}. ${l.name}<small>${l.sub}</small><span class="stars">${starText(done.stars[l.id]||0)}</span>${pair&&done.wins[l.id]!==undefined?`<small>🏅 ${done.wins[l.id]===2?"Draw":pname(done.wins[l.id])}</small>`:""}</button>`
+     :`<button class="lock" disabled>🔒 ${i+1}. ${l.name}<small>Pass level ${i} to unlock</small></button>`).join("")}</div>
+   ${pair?`<h2>Medals</h2><p class="story">${pname(0)}: ${medals(0)} 🏅 &nbsp; ${pname(1)}: ${medals(1)} 🏅</p>`:""}
+   <h2>Your park and case file</h2>
+   <p class="park">${prizes||'<span style="font-size:22px;letter-spacing:0">Claim rewards to fill your park.</span>'}</p>
+   ${LEVELS.filter(l=>done.claimed[l.id]).map((l,i)=>`<p class="clue"><b>${l.item}:</b> ${l.clue}</p>`).join("")}`;
+}
+function start(level){
+  let list;
+  if(level==="mix"||level==="boss"){
+    const types=shuffle(["rect","tri","para","trap","rect","tri","para","trap"]);
+    list=types.map((t,i)=>(level==="boss"?makeBoss:make)(t,i));
+  }else list=Array.from({length:TOTAL},(_,i)=>make(level,i));
+  if(pair){
+    const kinds=shuffle(["rect","tri","para","trap"]);
+    list=Array.from({length:TOTAL},(_,i)=>{const step=i-i%2, t=level==="mix"||level==="boss"?kinds[i>>1]:level;return(level==="boss"?makeBoss:make)(t,step)});
+  }
+  G={level,list,i:0,results:[],score:[0,0],guided,teams,pair,versus:teams||pair,streak:0};
+  load();
+}
+function load(){
+  const q=G.list[G.i], S=SHAPES[q.type];
+  G.q=q;G.say=q.rev?"Boss time! Work backwards to find the ? length.":pick(["You've got this.","Let's build it!","Check the height first.","Next job, let's go."]);G.mood="";G.phase=G.guided?"formula":"answer";G.input="";G.tries=0;G.msg="";G.why=false;G.used=false;G.t=0;
+  G.choices=shuffle([S.formula,...S.wrong]);
+  render();
+}
+/* pairs swap who goes first each round, so nobody always gets to copy the method */
+const turn=()=>(G.pair?G.i+(G.i>>1):G.i)%2;
+function render(){
+  const q=G.q,S=SHAPES[q.type];
+  $("#top").innerHTML=`<div class="dots">${G.list.map((_,i)=>`<span class="dot ${G.results[i]===true?"y":G.results[i]===false?"n":""} ${i===G.i?"now":""}"></span>`).join("")}</div><button data-home>Menu</button>`;
+  const done=G.phase==="done";
+  let side="";
+  if(G.phase==="formula"){
+    side=`<p class="step">Step 1: Which formula?</p><div class="choices">${G.choices.map((c,i)=>`<button data-choice="${i}">${c}</button>`).join("")}</div>`;
+  }else if(G.phase==="answer"){
+    side=`<p class="step">${q.rev?"Find the missing length":G.guided?"Step 2: Work it out":"Work out the area"}</p>
+     ${G.guided?`<p class="msg red" style="margin:0 0 10px">Area = ${S.formula}</p>`:""}
+     <div class="ans" aria-live="polite"><span>${G.input||"&nbsp;"}</span><span>${q.u}${q.rev?"":"²"}</span></div>
+     <div class="pad">${[7,8,9,4,5,6,1,2,3].map(n=>`<button data-key="${n}">${n}</button>`).join("")}<button data-key="del" aria-label="Delete">⌫</button><button data-key="0">0</button><button data-key="ok">✓</button></div>`;
+  }else{
+    side=`<p class="step">${G.results[G.i]?"Brilliant! Job done.":"Here is how to do it:"}</p>
+     <div class="work">${q.work.join("<br>")}</div>
+     <p style="margin-top:18px"><button data-next>${G.i===G.list.length-1?"Finish":"Next job →"}</button></p>`;
+  }
+  $("#app").innerHTML=`
+   ${G.pair?`<div class="turnbar">${pname(turn())}'s turn <span style="font-weight:normal;font-size:20px">· ${pname(1-turn())}, check the working</span></div>`:""}
+   ${G.versus?`<div class="teams">${[0,1].map(i=>`<div class="team ${turn()===i?"turn":""}"><span>${side2(i)}</span><span>${G.score[i]}</span></div>`).join("")}</div>`:""}
+   <p class="story" style="margin-bottom:12px">Job ${G.i+1} of ${G.list.length}: ${q.rev?`the area of <b>${q.story}</b> is <b>${q.area} ${q.u}²</b>. Find the missing length.`:`find the area of <b>${q.story}</b>.`}</p>
+   <div class="play">
+    <div class="card">
+      <div id="fig">${draw(q,G.why,G.t)}</div>
+      ${q.rev&&!done?"":`<p class="row" style="margin-top:8px"><button data-why>${G.why?"Play again":"Show me why"}</button></p>`}
+      ${G.why?`<p class="msg">${WHY[q.type](q)}</p>`:""}
+    </div>
+    <div class="card"><div class="buddy">${avatar(G.pair?save.duo.heroes[turn()]:save.hero,G.mood)}<p class="bubble">${G.say}</p></div>${side}${G.msg&&!done?`<p class="msg">${G.msg}</p>`:""}</div>
+   </div>`;
+}
+function showWhy(){
+  cancelAnimationFrame(anim);
+  G.why=true;G.t=0;G.used=true;render();
+  const q=G.q;let t0=null;
+  const tick=now=>{
+    if(!G||G.q!==q)return;
+    t0??=now;
+    G.t=Math.min(1,(now-t0)/2200);
+    $("#fig").innerHTML=draw(q,true,G.t);
+    if(G.t<1)anim=requestAnimationFrame(tick);
+  };
+  anim=requestAnimationFrame(tick);
+}
+function choose(i){
+  if(G.phase!=="formula")return;
+  const S=SHAPES[G.q.type];
+  if(G.choices[i]===S.formula){G.phase="answer";G.msg="";G.say="Yes, that's the formula!";G.mood="yay"}
+  else{G.msg=`Not that one. ${S.hint}`;G.say="Not quite. Have another look.";G.mood="hmm"}
+  render();
+}
+function finishQ(ok){
+  G.results[G.i]=ok;G.phase="done";
+  if(ok&&G.versus)G.score[turn()]+=G.tries?1:2;
+  G.streak=ok?G.streak+1:0;
+  G.mood=ok?"yay":"hmm";
+  G.say=!ok?"Tricky one. Let's read the steps together.":G.streak>=3&&!G.versus?`🔥 ${G.streak} in a row! On fire!`:pick(["Smashed it!","Nice one!","Top work!","That's the one!"]);
+  render();
+}
+function key(k){
+  if(!G||G.phase!=="answer")return;
+  if(k==="del")G.input=G.input.slice(0,-1);
+  else if(k==="ok"){
+    if(!G.input)return;
+    const v=Number(G.input),q=G.q;
+    if(v===q.ans)return finishQ(true);
+    G.tries++;G.input="";
+    if(G.tries>=2)return finishQ(false);
+    let why=SHAPES[q.type].hint;
+    if(q.rev)why=q.type==="tri"||q.type==="trap"?"Work backwards: double the area first, then divide.":"Work backwards: divide the area by the length you know.";
+    else if((q.type==="tri"||q.type==="trap")&&v===q.area*2)why="So close! You forgot to halve it.";
+    else if(q.type==="para"&&q.s&&v===q.b*q.s)why="You used the slanted side. Use the dashed height.";
+    else if(q.type==="rect"&&v===2*(q.l+q.w))why="That is the perimeter (the distance round the edge). Area is length × width.";
+    G.msg=`<span class="red">${v} is not right.</span> ${why} One more try.`;
+    G.say="So close. Go again!";G.mood="hmm";
+  }else if(G.input.length<4)G.input+=k;
+  render();
+}
+function results(){
+  const n=G.results.filter(Boolean).length;
+  const weak=[...new Set(G.list.filter((_,i)=>!G.results[i]).map(q=>SHAPES[q.type].name))];
+  const top=G.score[0]===G.score[1]?2:G.score[0]>G.score[1]?0:1;
+  const winner=top===2?"It's a draw!":`${side2(top)} wins!`;
+  const level=G.level, li=LEVELS.findIndex(l=>l.id===level), L=LEVELS[li], next=LEVELS[li+1];
+  const passed=!G.teams&&n>=PASS, stars=passed?n-PASS+1:0;
+  if(passed){const d=prog();d.stars[level]=Math.max(stars,d.stars[level]||0);if(G.pair)d.wins[level]=top;keep()}
+  $("#top").innerHTML="";
+  $("#app").innerHTML=`
+   <h2>${G.teams?winner:passed?`Level ${li+1} complete! <span style="color:var(--orange)">${starText(stars)}</span>`:"Nearly there!"}</h2>
+   ${G.pair?`<p class="story" style="margin-bottom:8px">🏅 <b>${passed?(top===2?"A draw: you both get a medal!":`${pname(top)} wins the medal!`):"No medal yet. Pass the level to win one."}</b><br>${pname(0)}: ${G.score[0]} points &nbsp; ${pname(1)}: ${G.score[1]} points</p>`:""}
+   <p class="story">${G.teams?`Team A: ${G.score[0]} points &nbsp; Team B: ${G.score[1]} points`:`${G.pair?"Together you":"You"} got <span class="red">${n} out of ${G.list.length}</span> jobs right.${passed?"":` You need ${PASS} to pass.`}`}</p>
+   <p class="story" style="margin-top:8px">${weak.length?`Practise next: ${weak.join(", ")}.`:"Every job was correct."}</p>
+   ${passed?`<div id="prize" style="margin-top:14px"><button data-claim="${level}">🔍 Fix the ride and get your clue</button></div>`:""}
+   <h2>How do you feel about this?</h2>
+   <div class="row faces"><button data-face="Great. Keep going." aria-label="Confident">🙂</button><button data-face="Good. One more round will lock it in." aria-label="Unsure">😐</button><button data-face="That is fine. Press Show me why and ask your teacher." aria-label="Need help">🙁</button></div>
+   <p class="msg" id="face"></p>
+   <p class="row" style="margin-top:20px">${passed&&next?`<button class="on" data-go="${next.id}">Next: level ${li+2} →</button>`:""}<button data-go="${level}">Play this level again</button><button data-home>All levels</button></p>`;
+}
+function claim(id){
+  const L=LEVELS.find(l=>l.id===id), h=HEROES[save.hero];
+  prog().claimed[id]=true;keep();
+  const who=(pair?save.duo.heroes:[save.hero]);
+  $("#prize").innerHTML=`<div class="reward"><div class="big">${L.prize}</div><p class="story"><b>${L.id==="boss"?"Mystery solved!":L.item+" is working again!"}</b></p><div class="row" style="justify-content:center;margin:8px 0">${who.map(i=>`<div style="width:${pair?130:150}px">${avatar(i,"yay",true)}</div>`).join("")}</div><p class="clue"><b>${L.id==="boss"?"The answer":pair?"Your clue":"Clue from "+h.name}:</b> ${L.clue}</p><img src="${$("#crest").src}" alt="Duke's Secondary School crest" style="height:90px"><p class="msg">Show this screen to your teacher.</p></div>`;
+}
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const d=b.dataset;
+  if("home" in d)home();
+  else if(d.hero){save.hero=+d.hero;keep();home()}
+  else if(d.claim)claim(d.claim);
+  else if(d.mode){teams=d.mode==="teams";pair=d.mode==="pair";home()}
+  else if(d.pick){save.duo.heroes[+d.pick[0]]=+d.pick[1];keep();home()}
+  else if(d.help){guided=d.help==="1";home()}
+  else if(d.go)start(d.go);
+  else if(d.choice)choose(+d.choice);
+  else if(d.key)key(d.key);
+  else if("why" in d)showWhy();
+  else if("next" in d){cancelAnimationFrame(anim);if(++G.i>=G.list.length)results();else load()}
+  else if(d.face)$("#face").textContent=d.face;
+});
+document.addEventListener("input",e=>{const p=e.target.dataset.name;if(p!==undefined){save.duo.names[+p]=e.target.value;keep()}});
+document.addEventListener("keydown",e=>{
+  if(!G||G.phase!=="answer")return;
+  if(/^\d$/.test(e.key))key(e.key);
+  else if(e.key==="Backspace")key("del");
+  else if(e.key==="Enter"){e.preventDefault();key("ok")}
+});
+home();
+</script>
+</body>
+</html>
